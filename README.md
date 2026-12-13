@@ -11,6 +11,23 @@ Necesita Blender instalado (se usa su Python para el servidor local) y conexión
 
 También funciona con Live Server de VS Code (`http://127.0.0.1:5500`). Para abrir DWG y guardar fotos en la carpeta `Fotos` tiene que estar corriendo `iniciar-estudio.bat`. Si el servidor local no está disponible, el estudio envía las fotos a las descargas del navegador. Revisa el destino que muestra **Exportar** antes de guardar. Cuando solicites varios archivos, el navegador puede pedir permiso para descargarlos.
 
+## Render Pro con Blender Cycles
+
+Abre **Preparar render → Render Pro**. El visor sigue usando el navegador para editar. Al pulsar **Guardar foto**, Blender procesa una copia temporal del modelo en este equipo. Incluye la cámara, los materiales aplicados, la intensidad y el giro de la luz, la exposición, el enfoque y el piso. El resultado puede diferir de la vista rápida porque Cycles utiliza otras luces y gestión de color AgX.
+
+| Ambiente | Cuándo usarlo |
+| --- | --- |
+| Catálogo blanco | Fotos de producto con fondo blanco en JPG y sombra suave |
+| Estudio profesional | Detalle de acabados y reflejos |
+| Oficina moderna | Fondo sencillo de pared neutra y piso cálido |
+| Estudio oscuro | Contraste en vidrio y metal |
+| Luz de ventana | Luz lateral para destacar la veta |
+| HDRI | Iluminación propia con un archivo .hdr cargado en Escena |
+
+Prueba a 1080 px y 32 muestras. Para una entrega comercial usa 250 y para un catálogo detallado prueba 800. Ultra y Máxima llegan a 2000 y 4000. Son máximos adaptativos con reducción de ruido. El tiempo aumenta con el tamaño y la complejidad del mueble. Puedes cancelar desde el visor. El modo Pro está destinado a fotografías y vistas guardadas. El giro 360 y las capas auxiliares de Photoshop se calculan en el navegador.
+
+Para un PNG transparente elige Estudio profesional y el piso de sombra o sin piso. La pared de Oficina moderna y los pisos visibles se conservan en el PNG. El modelo y la iluminación adjunta deben caber en 300 MB. El servidor procesa un trabajo Pro a la vez.
+
 ## Trabajar con proyectos
 
 1. Abre **Cargar modelo 3D** o elige un ejemplo en **Modelo → Ejemplos y formatos admitidos**. El formato recomendado es un GLB con las texturas incluidas. Para un DWG, el estudio conserva el GLB convertido.

@@ -372,3 +372,9 @@ dialog::backdrop { background:#081e1e70 }
 dialog p { margin-bottom:20px; color:var(--mut); line-height:1.6 }
 dialog .row { justify-content:flex-end }
 dialog button[value=descartar] { color:var(--danger) }
+#logoVista { height:105px; position:relative; background:linear-gradient(115deg,#fff,#b0bcb9); border-radius:8px; margin:8px 0 }
+#logoImagen { position:absolute; object-fit:contain }
+#motorFoto { margin-bottom:12px }
+#motorFoto button { flex:1 }
+#motorFoto button[aria-pressed=true] { background:var(--acc);color:var(--accInk) }
+#opcionesPro { background:var(--soft); padding:12px; border-radius:10px; margin-bottom:12px }

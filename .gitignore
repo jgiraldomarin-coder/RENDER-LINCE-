@@ -8,3 +8,5 @@ __pycache__/
 *.bak
 
 .vercel
+# páginas de realidad aumentada publicadas en Vercel (proyecto lince-ar)
+Publicado AR/

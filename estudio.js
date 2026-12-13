@@ -1,5 +1,5 @@
 import {paginaAR,modeloLocal} from './realidad.js';
-import {cropRect,onBg} from './imagen.js';
+import {cropRect,onBg,encuadrarPro} from './imagen.js';
 import {demo,demoChair,nameLayers} from './ejemplos.js';
 import {PRESETS,makeEnv,keyDir,envPreview} from './iluminacion.js';
 import {FIN,CATS,SAMPLES} from './muestras.js';
@@ -53,6 +53,9 @@ floorPT.rotation.x=-Math.PI/2;floorPT.layers.set(3);floorPT.visible=false;scene.
 const pivot=new THREE.Group();scene.add(pivot);
 const cam=new PhysicalCamera(35,1,.01,200);cam.layers.enable(2);cam.fStop=1e6;cam.apertureBlades=6;
 const controls=new OrbitControls(cam,cv);controls.enableDamping=true;controls.autoRotateSpeed=2.5;
+/* como en AutoCAD: rueda oprimida = mover el plano (arriba/abajo, izquierda/derecha); girar la rueda = zoom; clic izquierdo = orbitar */
+controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.PAN};controls.screenSpacePanning=true;
+cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});/* evita el autodesplazamiento del navegador con la rueda */
 
 /* ---------- trazado de rayos (como KeyShot) ---------- */
 let pt=null,live=false,ptDirty=true,compBg=null,cancelR=false;
@@ -216,7 +219,7 @@ let vinculados=[],urlsProyecto=[];
 const allMats=()=>{
   const disponibles=new Map();
   for(const m of [...localMats,...userMats,...catMats,...SAMPLES,...vinculados])disponibles.set(m.id,m);
-  return [...disponibles.values()];
+  return [...disponibles.values()].filter(m=>!['polvo_9005','polvo_7040'].includes(m.id)||vinculados.includes(m));
 };
 const matById=id=>vinculados.find(m=>m.id===id)||localMats.find(m=>m.id===id)||userMats.find(m=>m.id===id)||catMats.find(m=>m.id===id)||SAMPLES.find(m=>m.id===id);
 const texCache=Object.create(null);
@@ -257,7 +260,7 @@ function mapTex(m,k){const src=m.maps?.[k];if(!src)return null;const key=m.id+':
   t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return texCache[key]=t}
 const roughOf=m=>m.rough??(m.maps?.rough?1:(FIN[m.acabado]||FIN.mate).r);
 function makeMat(m){const map=texFor(m),f=FIN[m.acabado]||FIN.mate;
-  const o={name:m.nombre,map,roughness:roughOf(m),metalness:f.m};
+  const o={name:m.nombre,map,roughness:roughOf(m),metalness:m.id?.startsWith('polvo_')?0:f.m};
   const nm=mapTex(m,'normal'),rm=mapTex(m,'rough'),mm=mapTex(m,'metal'),ao=mapTex(m,'ao'),al=mapTex(m,'alpha');
   if(nm){o.normalMap=nm;o.normalScale=new THREE.Vector2(1,m.dx?-1:1)}
   if(rm)o.roughnessMap=rm;
@@ -574,12 +577,12 @@ let DB=null,ASSETS=null,DL=null,armed=null;
 function renderLib(){
   $('#cats').innerHTML=[['todos','Todos'],...Object.entries(CATS)].map(([k,l])=>`<button type="button" class="btn${filt===k?' on':''}" data-c="${k}">${l}</button>`).join('');
   const raw=$('#libQ').value.trim(),q=raw?slug(raw):'';
-  const L=allMats().filter(m=>(filt==='todos'||(m.cat||'madera')===filt)&&(!q||slug(m.nombre+' '+(m.ref||'')).includes(q)));
+  const L=allMats().filter(m=>(filt==='todos'||(m.cat||'madera')===filt)&&(!q||slug(m.nombre+' '+(m.ref||'')).includes(q.replace(/^ral(\d{4})$/, 'ral-$1'))));
   $('#libNone').hidden=L.length>0;
   $('#lib').innerHTML=L.map(m=>{const th=thumbOf(m);
     const bg=th?`background-image:url('${esc(th)}')`:`background:${esc(m.color)}`;
     const own=!m.muestra&&!m.catalogo;
-    return `<div class="muestra"><button type="button" class="sw${activeMat===m.id?' act':''}" tabindex="0" data-id="${esc(m.id)}" title="Aplicar ${esc(m.nombre)}"><span class="th" style="${bg}"></span>${m.muestra?'<span class="tag">Muestra</span>':''}<span class="tx"><b>${esc(m.nombre)}</b><span>${m.muestra?'':esc(m.ref||'')+' · '}${m.ancho&&(m.src||m.canvas)?`${m.ancho}×${m.alto} cm`:FIN[m.acabado]?.l||''}</span></span></button>${own?`<button type="button" class="del${armed===m.id?' warn':''}" data-del="${esc(m.id)}">${armed===m.id?'¿Eliminar?':'×'}</button>`:''}</div>`}).join('');
+    return `<div class="muestra"><button type="button" class="sw${activeMat===m.id?' act':''}" tabindex="0" data-id="${esc(m.id)}" title="Aplicar ${esc(m.nombre)}"><span class="th" style="${bg}"></span>${m.muestra?'<span class="tag">Muestra</span>':''}<span class="tx"><b>${esc(m.nombre)}</b><span>${m.id.startsWith('polvo_')?esc(m.ref)+' · '+esc(m.textura||'Mate fino'):m.muestra?'':esc(m.ref||'')+' · '}${m.id.startsWith('polvo_')?'':m.ancho&&(m.src||m.canvas)?`${m.ancho}×${m.alto} cm`:FIN[m.acabado]?.l||''}</span></span></button>${own?`<button type="button" class="del${armed===m.id?' warn':''}" data-del="${esc(m.id)}">${armed===m.id?'¿Eliminar?':'×'}</button>`:''}</div>`}).join('');
 }
 $('#lib').onclick=async e=>{
   const d=e.target.closest('[data-del]');
@@ -612,7 +615,7 @@ function showAdj(){
   if(!m){$('#adjName').textContent=new Set([...sel].map(p=>p.mat)).size>1?'Varios materiales':'Elige un material';$('#adjInfo').textContent='Toca una muestra para ajustar su tamaño y brillo';ctl.setAttribute('aria-disabled','true');$('#glossBox').setAttribute('aria-disabled','true');$('#adjTh').style.background='';$('#adjMaps').innerHTML='';$('#matExp').disabled=true;return}
   const th=thumbOf(m);$('#adjTh').style.background=th?`center/cover url('${th.replace(/'/g,"%27")}')`:m.color;
   $('#adjName').textContent=m.nombre;const tex=!!(m.src||m.canvas);
-  $('#adjInfo').textContent=tex?`${m.ref?m.ref+' · ':''}${FIN[m.acabado]?.l||''}`:`${FIN[m.acabado]?.l||''} · color sólido, sin veta`;
+  $('#adjInfo').textContent=m.id.startsWith('polvo_')?m.ref+' · '+(m.textura||'Mate fino')+' · Tono aproximado':tex?`${m.ref?m.ref+' · ':''}${FIN[m.acabado]?.l||''}`:`${FIN[m.acabado]?.l||''} · color sólido, sin veta`;
   ctl.setAttribute('aria-disabled',String(!tex||!n));$('#glossBox').setAttribute('aria-disabled',String(!n));
   $('#adjMaps').innerHTML=Object.keys(m.maps||{}).map(k=>`<span class="mp"><i style="background-image:url('${esc(m.maps[k])}')"></i>${MAPK[k]}</span>`).join('');$('#matExp').disabled=false;
   const gv=Math.round((1-roughOf(m))*100);$('#gloss').value=gv;$('#glossOut').textContent=gv+' %';
@@ -752,8 +755,12 @@ $('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){filt=b.dataset
 $('#libQ').oninput=()=>renderLib();
 /* catálogo de melaminas: texturas/catalogo.json (lo arma texturas/actualizar-catalogo.ps1) */
 fetch('texturas/catalogo.json').then(r=>r.ok?r.json():[]).then(L=>{const aj=lsGet('lince-catalogo-ajustes')||{};
-  catMats=(Array.isArray(L)?L:[]).filter(c=>c&&c.archivo).map(c=>{const id='c_'+slug((c.marca||'')+'-'+c.nombre),a=aj[id]||{};
-    return {id,cat:CATS[c.cat]?c.cat:'madera',nombre:c.nombre||'Sin nombre',ref:c.marca||'',src:encodeURI(c.archivo),ancho:a.ancho||+c.ancho||60,alto:a.alto||+c.alto||60,acabado:FIN[c.acabado]?c.acabado:'semi',rough:a.rough??undefined,catalogo:true}});
+  const catalogo=(Array.isArray(L)?L:[]).filter(c=>c&&c.archivo);
+  for(const logo of catalogo.filter(c=>c.cat==='logo').sort((a,b)=>a.nombre.localeCompare(b.nombre))){
+    $('#logoFoto').add(new Option(logo.nombre,encodeURI(logo.archivo)));
+  }
+  catMats=catalogo.filter(c=>c.cat!=='logo').map(c=>{const id='c_'+slug((c.marca||'')+'-'+c.nombre),a=aj[id]||{};
+    return {id,cat:CATS[c.cat]?c.cat:'madera',nombre:c.nombre||'Sin nombre',ref:c.marca||'',src:encodeURI(c.archivo).replaceAll('(','%28').replaceAll(')','%29'),ancho:a.ancho||+c.ancho||60,alto:a.alto||+c.alto||60,acabado:FIN[c.acabado]?c.acabado:'semi',rough:a.rough??undefined,catalogo:true}});
   renderLib()}).catch(()=>{});
 function seleccionarSilla(tapizado){
   sel=new Set(grupoSilla(pieces,tapizado));
@@ -950,7 +957,14 @@ async function renderPT(W,H,N,base,label=''){
   finally{pt.tiles.set(1,1);pt.bounces=6;pt.filterGlossyFactor=.5;pt.renderScale=1/renderer.getPixelRatio();
     sun.shadow.mapSize.set(sm,sm);sun.shadow.map?.dispose();sun.shadow.map=null;
     compBg=cb;ptDirty=true;paused=wasPaused;live=wasLive;setEdgesVisible(!live);highlight();busy(null)}}
-$('#bCancel').onclick=()=>{cancelR=true};
+let tareaPro=null;
+$('#bCancel').onclick=()=>{
+  cancelR=true;
+  if(tareaPro){
+    busy('Cancelando Render Pro…');
+    local('/api/cancelar-pro',{method:'POST',headers:{'X-Nombre':tareaPro}});
+  }
+};
 /* composición final: sombra suave de área + imagen trazada */
 function composeFinal(c){const r=renderer,ac=r.autoClear;
   const q=pt._quad,mezcla=q.material.blending;
@@ -1003,25 +1017,117 @@ $('#ePhoto').onclick=()=>exclusivo(async()=>{
   try{await esperarTexturas();const files=[];await exportPhotos(null,files);busy('Guardando…');await guardarFotos(files)}
   catch(e){toast(e?.message==='cancelado'?'Render cancelado':'Error al guardar la foto: '+(e?.message||''))}
   finally{busy(null);$('#ePhoto').disabled=false}});
+function posicionLogo(w,h,iw,ih){
+  const lado=Math.min(w,h),margen=Math.round(lado*.025);
+  const factor=lado*Number($('#logoTam').value)/100/Math.max(iw,ih);
+  const ancho=Math.round(iw*factor),alto=Math.round(ih*factor),pos=$('#logoPos').value;
+  return [pos[1]==='d'?w-margen-ancho:margen,pos[0]==='b'?h-margen-alto:margen,ancho,alto];
+}
+function verLogo(){
+  const url=$('#logoFoto').value,img=$('#logoImagen');
+  $('#logoOpciones').hidden=!url;
+  if(!url)return;
+  if(img.getAttribute('src')!==url)img.src=url;
+  $('#logoValor').textContent=$('#logoTam').value+' %';
+  const [x,y,w,h]=posicionLogo(150,100,img.naturalWidth||1,img.naturalHeight||1);
+  Object.assign(img.style,{left:x/1.5+'%',top:y+'%',width:w/1.5+'%',height:h+'%'});
+}
+$('#logoImagen').onload=verLogo;
+for(const id of ['logoFoto','logoTam','logoPos'])$('#'+id).oninput=verLogo;
+function elegirMotor(pro){
+  $('#opcionesPro').hidden=!pro;
+  $('#equal').closest('label').hidden=pro;
+  for(const id of ['motorWeb','motorPro']){
+    const activo=(id==='motorPro')===pro;
+    $('#'+id).setAttribute('aria-pressed',String(activo));
+    $('#'+id).classList.toggle('on',activo);
+  }
+  const ambiente=$('#ambientePro').value;
+  $('#notaPro').textContent=ambiente==='hdr'?'Primero carga un archivo .hdr en Escena.':
+    ['oscuro','oficina'].includes(ambiente)?'Este ambiente incluye un fondo o piso visible en el PNG.':
+    'Ajusta intensidad, rotación de luz y enfoque en Escena. Las muestras son un máximo adaptativo.';
+  actualizarFoto();
+}
+$('#motorWeb').onclick=()=>elegirMotor(false);
+$('#motorPro').onclick=()=>elegirMotor(true);
+$('#ambientePro').onchange=()=>elegirMotor(true);
+
+async function fotoPro(w,h,base,modelo,label){
+  const c=camFor(w,h,base),ambiente=$('#ambientePro').value;
+  const zip=new JSZip();
+  zip.file('modelo.glb',modelo);
+  if(ambiente==='hdr'){
+    if(!archivoHDR)throw new Error('Carga un HDRI en Escena o elige otro ambiente Pro.');
+    zip.file('luz.hdr',archivoHDR);
+  }
+  zip.file('vista.json',JSON.stringify({
+    w,h,ambiente,muestras:+$('#calidadPro').value,bisel:$('#biselPro').checked,
+    dir:c.getWorldDirection(new V3()).toArray(),p:c.position.toArray(),fov:c.fov,
+    foco:base?.focusDistance||cam.position.distanceTo(controls.target),
+    apertura:+$('#fstop').value,dof:$('#dof').checked,
+    intensidad:+$('#envI').value,giro:+$('#envR').value,expo:+$('#expo').value,
+    piso:floorMode,alto:size.y,lado:Math.max(size.x,size.y,size.z)
+  }));
+  const body=await zip.generateAsync({type:'blob',compression:'STORE'});
+  if(body.size>300*1024*1024)throw new Error('El modelo y sus texturas superan 300 MB.');
+  const id=tareaPro=crypto.randomUUID(),inicio=Date.now();
+  const indicar=()=>{if(!cancelR)busy(label+'Cycles · '+w+' × '+h+' · '+Math.round((Date.now()-inicio)/1000)+' s',{cancel:true})};
+  indicar();
+  const reloj=setInterval(indicar,1000);
+  try{
+    const respuesta=await local('/api/render-pro',{method:'POST',body,headers:{'X-Nombre':id}});
+    if(cancelR)throw new Error('cancelado');
+    if(!respuesta)throw new Error('Reinicia iniciar-estudio.bat para usar Render Pro.');
+    if(!respuesta.ok)throw new Error((await respuesta.text()).slice(0,180));
+    const imagen=await createImageBitmap(await respuesta.blob());
+    const salida=document.createElement('canvas');salida.width=w;salida.height=h;
+    salida.getContext('2d').drawImage(imagen,0,0);imagen.close();
+    return salida;
+  }finally{clearInterval(reloj);tareaPro=null}
+}
 async function exportPhotos(z,files){
+  const logo=$('#logoFoto').value?$('#logoImagen'):null;
+  if(logo)await logo.decode().catch(()=>{throw new Error('No se pudo cargar el logo seleccionado')});
   if(!root)return;const S=+$('#esize').value,{W,H}=dimensiones(S,+$('#eratio').value),Q=+$('#equal').value;
   const png=$('#oPng').checked,jpg=$('#oJpg').checked;if(!png&&!jpg)return;
   const put=async(name,blob)=>{if(files)files.push({name,blob});else z.folder('Render').file(name,blob)};
   const nombre=winName($('#pname').value||'Mueble'),cuando=fecha();
+  const pro=!$('#opcionesPro').hidden;
+  let modelo;
+  if(pro){
+    cancelR=false;busy('Preparando materiales para Cycles…');
+    modelo=await makeGLB();
+  }
   const list=[{n:'',c:null}];if($('#eCams').checked)cams.forEach(c=>list.push({n:slug(c.n),c:camFromRaw(c)}));
   for(const [i,it] of list.entries()){
     const label=list.length>1?`Foto ${i+1} de ${list.length} · `:'';
     if(!Q){busy(label+'Generando imagen…');await new Promise(r=>setTimeout(r,30))}
-    let c=Q?await renderPT(W,H,Q,it.c,label):shot(W,H,it.c);
+    let c=pro?await fotoPro(W,H,it.c,modelo,label):Q?await renderPT(W,H,Q,it.c,label):shot(W,H,it.c);
     const passes=$('#ePass').checked?makePasses(W,H,it.c):null;
-    const libre=$('#ecrop').checked,pad=Math.round(S*.03);
-    const R=(libre||$('#eFit').checked)&&floorMode!=='brillante'?cropRect(c):null;
+    const libre=!$('#ecrop').disabled&&$('#ecrop').checked,pad=Math.round(S*.03);
+    const ajustar=libre||(!$('#eFit').disabled&&$('#eFit').checked);
+    let R=null;
+    if(ajustar&&pro&&floorMode==='sombra'){
+      const anterior=floor.visible;
+      try{
+        floor.visible=false;
+        const silueta=shot(W,H,it.c);
+        R=encuadrarPro(c,silueta,Math.max(1,Math.round(Math.min(W,H)*.065)));
+      }finally{floor.visible=anterior}
+    }else if(ajustar)R=cropRect(c);
     c=recortar(c,R,pad,libre);
     if(libre)$('#photoSize').textContent='Último recorte · '+c.width+' × '+c.height+' px';
     const base=`${nombre}${it.n?' - '+it.n:''} ${cuando}`;
     if(passes)for(const [k,pc] of Object.entries(passes))if(pc)await put(`${base} capa ${k}.png`,await toBlob(recortar(pc,R,pad,libre,k==='mascara'?'#000':null,k==='id-materiales'),'image/png'));
+    if(logo){
+      const ctx=c.getContext('2d');
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(logo,...posicionLogo(c.width,c.height,logo.naturalWidth,logo.naturalHeight));
+    }
     if(png)await put(base+'.png',await toBlob(c,'image/png'));
-    if(jpg)await put(base+'.jpg',await toBlob(onBg(c,bgHex()),'image/jpeg',.93));
+    const fondoPro={oscuro:'#171b20',catalogo:'#ffffff',oficina:'#ebe8e1'};
+    const fondo=pro?fondoPro[$('#ambientePro').value]||bgHex():bgHex();
+    if(jpg)await put(base+'.jpg',await toBlob(onBg(c,fondo),'image/jpeg',.93));
     busy(null)}}
 function camFromRaw(c){return camFrom(c)}
 
@@ -1046,6 +1152,32 @@ V.onpointermove=e=>{if(x0!==null)show(f0-Math.round((e.clientX-x0)/(V.clientWidt
 V.onpointerup=V.onpointercancel=()=>x0=null;setInterval(()=>{if(auto)show(f+1)},100)<\/script></html>`}
 
 function cleanClone(){const c=root.clone(true),rm=[];c.traverse(o=>{if(o.userData.glassEdge||o.userData.contorno)rm.push(o)});rm.forEach(o=>o.parent.remove(o));return c}
+/* la realidad aumentada del teléfono (Scene Viewer, Quick Look) no entiende la refracción: el vidrio se exporta
+   translúcido, teñido con su color de canto y más opaco si es esmerilado. Solo cambia la copia, nunca la escena */
+function vidrioAR(g){const cache=new Map();
+  const conv=m=>{const gl=m?.userData?.glass;if(!gl)return m;if(cache.has(m))return cache.get(m);
+    const r=m.roughness??0,v=new THREE.MeshStandardMaterial({name:m.name,color:new THREE.Color('#ffffff').lerp(new THREE.Color(gl.att),.45),
+      roughness:Math.min(.6,Math.max(.04,r)),metalness:0,transparent:true,opacity:Math.min(.75,.28+r*.6+(gl.dist<.05?.1:0)),depthWrite:false,side:THREE.FrontSide});
+    cache.set(m,v);return v};
+  const mallas=[];g.traverse(o=>{if(o.isMesh)mallas.push(o)});
+  mallas.forEach(o=>{const antes=o.material;if(!Array.isArray(antes)&&antes?.userData?.glass)cantoAR(o,antes.userData.glass);
+    o.material=Array.isArray(antes)?antes.map(conv):conv(antes);if(o.material!==antes)o.renderOrder=1});return g}
+/* separa las caras delgadas del panel en una malla opaca del color del canto, igual que la franja de la vista rápida,
+   pero sin superponerse a la cara (así no parpadea en el teléfono) */
+function cantoAR(o,gl){const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry,pos=geo.attributes.position,n=pos.count;
+  const a=new V3(),b=new V3(),c=new V3(),e1=new V3(),e2=new V3(),N=new V3(),tri=[];let seed=null,best=0;
+  for(let i=0;i+2<n;i+=3){a.fromBufferAttribute(pos,i);b.fromBufferAttribute(pos,i+1);c.fromBufferAttribute(pos,i+2);
+    N.crossVectors(e1.subVectors(b,a),e2.subVectors(c,a));const ar=N.length();if(ar<1e-14){tri.push(null);continue}
+    const t=N.divideScalar(ar).clone();tri.push(t);if(ar>best){best=ar;seed=t}}
+  if(!seed)return;
+  const canto=[],cara=[];tri.forEach((t,k)=>(t&&Math.abs(t.dot(seed))<.35?canto:cara).push(k));if(!canto.length||!cara.length)return;
+  const partir=ks=>{const r=new THREE.BufferGeometry();for(const [k,at] of Object.entries(geo.attributes)){const s=at.itemSize,d=new at.array.constructor(ks.length*3*s);
+      ks.forEach((t,j)=>{for(let v=0;v<3;v++)for(let q=0;q<s;q++)d[(j*3+v)*s+q]=at.getComponent(t*3+v,q)});r.setAttribute(k,new THREE.BufferAttribute(d,s,at.normalized))}
+    if(!r.attributes.normal)r.computeVertexNormals();return r};
+  o.geometry=partir(cara);
+  const col=new THREE.Color(gl.att).multiplyScalar(gl.dist<.05?.35:.6);
+  const em=new THREE.Mesh(partir(canto),new THREE.MeshStandardMaterial({name:(o.material.name||'Vidrio')+' canto',color:col,roughness:.08,metalness:0}));
+  em.name=(o.name||'Vidrio')+' canto';o.add(em)}
 async function makeGLB(){highlight(false);try{const g=new THREE.Group();g.add(cleanClone());g.updateMatrixWorld(true);return await new GLTFExporter().parseAsync(g,{binary:true,maxTextureSize:2048})}finally{highlight()}}
 const exportGLB=async z0=>{if(!root)return;busy('Preparando modelo 3D con materiales…');
   try{z0.folder('Modelo 3D').file(slug($('#pname').value)+'.glb',await makeGLB());
@@ -1077,10 +1209,14 @@ async function aligerarAR(grupo){
     o.geometry=geo;
   });
 }
+const base64=bytes=>new Promise((resolve,reject)=>{const lector=new FileReader();
+  lector.onload=()=>resolve(lector.result.split(',')[1]);lector.onerror=()=>reject(lector.error);lector.readAsDataURL(new Blob([bytes]))});
+const LEEME_AR=(nombre,medidas)=>nombre+' · '+medidas+'\n\nExtrae el ZIP completo y abre index.html con doble clic: verás el modelo 3D girable (necesita internet). '+
+  'La realidad aumentada solo funciona en el teléfono: publica la carpeta completa en un sitio HTTPS y abre el enlace desde el celular. Al publicar puedes omitir modelo-local.js.';
 const exportAR=async (z0,ligero=false)=>{
   if(!root)return;
   busy('Preparando modelo AR (GLB)…');highlight(false);
-  try{const g=new THREE.Group();g.add(cleanClone());g.updateMatrixWorld(true);
+  try{const g=new THREE.Group();g.add(vidrioAR(cleanClone()));g.updateMatrixWorld(true);
     if(ligero){busy('Reduciendo el detalle del modelo…');await aligerarAR(g)}
     const glb=await new GLTFExporter().parseAsync(g,{binary:true,maxTextureSize:ligero?768:Infinity});
     busy('Preparando modelo para iPhone (USDZ)…');
@@ -1104,18 +1240,9 @@ const exportAR=async (z0,ligero=false)=>{
     const foto=onBg(recortar(vista,cropRect(vista),lado*.04,false)).toDataURL('image/jpeg',ligero ? .74 : .92);
     const medidas=[size.x,size.z,size.y].map(v=>Math.round(v*100)).join(' × ')+' cm';
     zip.file('index.html',paginaAR(name,medidas,!!usdz,foto,ligero));
-    if(!ligero){
-    zip.file('vista-previa.jpg',foto.split(',')[1],{base64:true});
-    const datos=await new Promise((resolve,reject)=>{
-      const lector=new FileReader();
-      lector.onload=()=>resolve(lector.result.split(',')[1]);
-      lector.onerror=()=>reject(lector.error);
-      lector.readAsDataURL(new Blob([glb]));
-    });
-    zip.file('modelo-local.js',modeloLocal(datos));
-    }
-    zip.file('LEEME.txt',name+' · '+medidas+'\n\nExtrae toda la carpeta antes de abrir index.html. La foto funciona sin conexión. El visor 3D necesita internet. Para realidad aumentada publica la carpeta completa en un sitio HTTPS y abre el enlace en el teléfono. Puedes omitir modelo-local.js al publicar.');
-    if(ligero)zip.file('LEEME.txt',name+' · '+medidas+'\nExtrae el ZIP y publica todos los archivos juntos mediante HTTPS. Al abrir el HTML localmente se muestra la foto.');
+    if(!ligero)zip.file('vista-previa.jpg',foto.split(',')[1],{base64:true});
+    zip.file('modelo-local.js',modeloLocal(await base64(glb)));
+    zip.file('LEEME.txt',LEEME_AR(name,medidas));
     busy(null);highlight();
     if(ligero)return !!usdz;
     if(!usdz)toast('El GLB quedó listo; el USDZ para iPhone no se pudo generar con este modelo')}
@@ -1123,6 +1250,47 @@ const exportAR=async (z0,ligero=false)=>{
 
 [['oGiro','optGiro'],['oGlb','optGlb'],['oAR','optAR']].forEach(([c,o])=>$('#'+c).onchange=e=>$('#'+o).hidden=!e.target.checked);
 if(!pt){['#equal','#gQual'].forEach(s=>{$(s).value='0';[...$(s).options].forEach(o=>o.disabled=o.value!=='0')});$('#tReal').disabled=true;$('#tReal').title='Este equipo no soporta trazado de rayos en el navegador'}
+/* modelo ultraligero compactado con Blender: GLB + USDZ + página */
+async function paqueteMovil(nombre){
+  if(!root||!window.JSZip)throw new Error('Carga un modelo y comprueba la conexión.');
+  busy('Compactando con Blender…');
+  await esperarTexturas();
+  const grupo=vidrioAR(cleanClone());
+  const entrada=await new GLTFExporter().parseAsync(grupo,{binary:true,maxTextureSize:768});
+  const respuesta=await local('/api/ar-movil',{method:'POST',body:entrada});
+  if(!respuesta)throw new Error('Reinicia iniciar-estudio.bat para activar el modo ultraligero.');
+  if(!respuesta.ok)throw new Error((await respuesta.text()).slice(0,160));
+  const zip=await JSZip.loadAsync(await respuesta.arrayBuffer());
+  const [glb,usdz]=await Promise.all(['modelo.glb','modelo.usdz'].map(k=>zip.file(k).async('uint8array')));
+  const vista=shot(560,560);
+  const foto=onBg(recortar(vista,cropRect(vista),22,false)).toDataURL('image/jpeg',.7);
+  const medidas=[size.x,size.z,size.y].map(v=>Math.round(v*100)).join(' × ')+' cm';
+  zip.file('index.html',paginaAR(nombre,medidas,true,foto,true));
+  return {zip,glb,usdz,medidas}}
+$('#arPublicar').onclick=()=>exclusivo(async()=>{
+  const estado=$('#pesoAR'),nombre=$('#pname').value||'Mueble';estado.textContent='';
+  const {zip}=await paqueteMovil(nombre);
+  busy('Publicando en internet…');
+  const envio=new JSZip();for(const k of ['index.html','modelo.glb','modelo.usdz'])envio.file(k,await zip.file(k).async('uint8array'));
+  const r=await local('/api/publicar-ar',{method:'POST',headers:{'X-Nombre':slug(nombre)},body:await envio.generateAsync({type:'blob'})});
+  if(!r)throw new Error('Reinicia iniciar-estudio.bat para poder publicar.');
+  if(!r.ok)throw new Error((await r.text()).slice(0,200));
+  const {url}=await r.json();busy(null);
+  $('#arUrl').value=url;$('#qrGen').click();
+  let copiado=false;try{await navigator.clipboard.writeText(url);copiado=true}catch{}
+  estado.innerHTML='Publicado: <a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a>';
+  toast(copiado?'Enlace copiado. Pégalo en WhatsApp o correo, o comparte el QR.':'Publicado. Copia el enlace o comparte el QR.')});
+$('#arMovil').onclick=()=>exclusivo(async()=>{
+  const estado=$('#pesoAR'),nombre=$('#pname').value||'Mueble';
+  estado.textContent='';
+  const {zip,glb,usdz,medidas}=await paqueteMovil(nombre);
+  zip.file('modelo-local.js',modeloLocal(await base64(glb)));
+  zip.file('LEEME.txt',LEEME_AR(nombre,medidas));
+  const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+  const kb=n=>Math.round(n/1000)+' KB';
+  estado.textContent='GLB '+kb(glb.length)+' · USDZ '+kb(usdz.length)+' · ZIP '+kb(blob.size);
+  await save(slug(nombre)+'-ar-ultraligero.zip',blob);
+});
 $('#arLigero').onclick=()=>exclusivo(async()=>{
   if(!root||!window.JSZip)throw new Error('Carga un modelo y comprueba la conexión.');
   const zip=new JSZip(),estado=$('#pesoAR');

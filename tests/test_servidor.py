@@ -12,6 +12,7 @@ import threading
 import unittest
 from unittest.mock import patch
 import urllib.parse
+import zipfile
 
 from convertidor import servidor
 
@@ -23,6 +24,24 @@ ORIGEN = 'http://127.0.0.1:5500'
 
 
 class PruebasServidor(unittest.TestCase):
+    def test_pro_rechaza_paquete_incompleto_y_libera_motor(self):
+        cab={'X-Nombre':'a'*36,'Origin':ORIGEN}
+        datos=io.BytesIO()
+        with zipfile.ZipFile(datos,'w') as z:
+            z.writestr('vista.json','{}')
+        for paquete in (datos.getvalue(),b'incompleto'):
+            self.assertEqual(self.pedir('/api/render-pro','POST',paquete,cab)[0],400)
+            self.assertFalse(servidor.render_activo.locked())
+
+    def test_pro_cancelar_solo_la_tarea_indicada(self):
+        clave='b'*36
+        evento=threading.Event()
+        with patch.dict(servidor.cancelaciones,{clave:evento}):
+            for identificador in ('c'*36,clave):
+                cab={'X-Nombre':identificador,'Origin':ORIGEN}
+                self.assertEqual(self.pedir('/api/cancelar-pro','POST',b'',cab)[0],200)
+                self.assertEqual(evento.is_set(),identificador==clave)
+
     def setUp(self):
         temporal = tempfile.TemporaryDirectory()
         self.addCleanup(temporal.cleanup)

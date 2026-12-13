@@ -38,12 +38,13 @@ export function recortar(c,rect,pad,libre,fondo,plano=false){
 export function controlesFoto($,local){
   const crop=$('#ecrop'),ajuste=$('#eFit');
   const actualizar=()=>{
-    const brillante=$('#floorMode').value==='brillante';
+    const ambiente=$('#opcionesPro').hidden?'':$('#ambientePro').value;
+    const brillante=$('#floorMode').value==='brillante'||['oscuro','oficina'].includes(ambiente);
     crop.disabled=brillante;
     ajuste.disabled=brillante||crop.checked;
     const {W,H}=dimensiones(+$('#esize').value,+$('#eratio').value);
     $('#photoSize').textContent=brillante
-      ? W+' × '+H+' px · El piso con reflejo conserva el lienzo completo'
+      ? W+' × '+H+' px · Lienzo completo'
       : crop.checked?'Tamaño variable según la silueta · base de '+W+' × '+H+' px'
       : W+' × '+H+' px'+(ajuste.checked?' · Margen del 3 %':'');
   };

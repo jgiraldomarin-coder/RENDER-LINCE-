@@ -4,7 +4,7 @@
 #   clic derecho sobre este archivo -> Ejecutar con PowerShell
 param(
   [string]$Origen = "$env:USERPROFILE\OneDrive\Muestras Maderas",
-  [string[]]$Marcas = @('PRIMADERA','DURATEX'),
+  [string[]]$Marcas = @('PRIMADERA','DURATEX','REDUCCION PRIMADERA'),
   [int]$AnchoCm = 60,
   [string]$Acabado = 'semi'
 )
@@ -23,28 +23,52 @@ function Get-ColorName([string]$base) {
   }) -join ' '
 }
 
-if (Test-Path $destino) { Remove-Item $destino -Recurse -Force }
 $lista = @()
 foreach ($marca in $Marcas) {
   $dir = Join-Path $Origen $marca
-  if (-not (Test-Path $dir)) { Write-Host "No encontré $dir"; continue }
+  if (-not (Test-Path $dir)) { throw "No se encontro $dir" }
   $porNombre = @{}
   Get-ChildItem $dir -File | Where-Object Extension -match '^\.(jpe?g|png|webp)$' | ForEach-Object {
     $nombre = Get-ColorName $_.BaseName
     $k = $nombre.ToLower()
-    # si el mismo color está dos veces (GLAZE y PRIMACOR_Glaze), se queda la foto más grande
-    if (-not $porNombre[$k] -or $_.Length -gt $porNombre[$k].f.Length) { $porNombre[$k] = @{ n = $nombre; f = $_ } }
+    $porNombre[$k] = @($porNombre[$k]) + @($_)
   }
   $dst = Join-Path $destino $marca
   New-Item -ItemType Directory -Force $dst | Out-Null
-  foreach ($e in ($porNombre.Values | Sort-Object { $_.n })) {
-    Copy-Item $e.f.FullName (Join-Path $dst $e.f.Name)
-    $img = [System.Drawing.Image]::FromFile($e.f.FullName)
-    $alto = [math]::Round($AnchoCm * $img.Height / $img.Width)
-    $img.Dispose()
-    $lista += [ordered]@{ nombre = $e.n; marca = $marca; archivo = "texturas/melaminas/$marca/$($e.f.Name)"; ancho = $AnchoCm; alto = $alto; acabado = $Acabado }
+  foreach ($k in ($porNombre.Keys | Sort-Object)) {
+    $i = 0
+    foreach ($f in ($porNombre[$k] | Where-Object { $_ } | Sort-Object Length -Descending)) {
+      $i++
+      $nombre = Get-ColorName $f.BaseName
+      if ($i -gt 1) { $nombre += " (variante $i)" }
+      Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $dst $f.Name)
+      $img = [System.Drawing.Image]::FromFile($f.FullName)
+      try { $alto = [math]::Round($AnchoCm * $img.Height / $img.Width) } finally { $img.Dispose() }
+      $cat = if ($marca -eq 'REDUCCION PRIMADERA' -or $i -gt 1) {'variantes'} else {'madera'}
+      $lista += [ordered]@{ nombre = $nombre; marca = $marca; archivo = "texturas/melaminas/$marca/$($f.Name)"; ancho = $AnchoCm; alto = $alto; acabado = $Acabado; cat = $cat }
+    }
   }
+}
+$anterior = 'texturas/melaminas/PRIMADERA/PRIMACOR_Brooklyn Oak.jpg'
+if ((Test-Path -LiteralPath (Join-Path (Split-Path $aqui) $anterior)) -and
+    !($lista | Where-Object { $_.nombre -eq 'Brooklyn Oak' -and $_.marca -eq 'PRIMADERA' })) {
+  $lista += [ordered]@{ nombre='Brooklyn Oak'; marca='PRIMADERA'; archivo=$anterior; ancho=60; alto=87; acabado=$Acabado; cat='madera' }
+}
+$logos = Join-Path $aqui 'logos'
+New-Item -ItemType Directory -Force $logos | Out-Null
+$nombres = @{
+  'logo amarillo png'='Lince amarillo'
+  'logo negro png'='Lince negro'
+  'logo_lince_rojo_fondo_transparente'='Lince rojo'
+  'logo_lince_rojo_fondo_transparente (Copiar)'='Lince rojo (80 px)'
+  'fb7edb9a-9e7c-42cc-8e26-ffa75c963b9f'='Variante 1'
+  'Gemini_Generated_Image_5e7faw5e7faw5e7f'='Variante 2'
+}
+foreach ($f in (Get-ChildItem -LiteralPath (Join-Path $Origen 'LOGOS') -File)) {
+  if (!$nombres.ContainsKey($f.BaseName)) { continue }
+  Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $logos $f.Name)
+  $lista += [ordered]@{ nombre=$nombres[$f.BaseName]; archivo="texturas/logos/$($f.Name)"; cat='logo' }
 }
 $json = ConvertTo-Json @($lista) -Depth 3
 [IO.File]::WriteAllText((Join-Path $aqui 'catalogo.json'), $json, (New-Object Text.UTF8Encoding $false))
-Write-Host "$($lista.Count) colores en el catálogo"
+Write-Host "$($lista.Count) muestras en el catalogo"

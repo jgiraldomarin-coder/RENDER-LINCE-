@@ -393,6 +393,34 @@
     <div data-pane="exportar" role="tabpanel" id="exportar" aria-labelledby="tabExport" hidden>
     <section class="blk" style="border-bottom:0">
       <h2>Foto</h2>
+      <div class="row" id="motorFoto" role="group" aria-label="Motor de render">
+        <button type="button" class="btn on" id="motorWeb" aria-pressed="true">Navegador</button>
+        <button type="button" class="btn" id="motorPro" aria-pressed="false">Render Pro</button>
+      </div>
+      <div id="opcionesPro" hidden>
+        <p class="note">Blender Cycles · Luz de estudio y reducción de ruido. Se aplica al guardar la foto.</p>
+        <label class="f">Ambiente Pro
+          <select id="ambientePro">
+            <option value="estudio">Estudio profesional</option>
+            <option value="catalogo">Catálogo blanco</option>
+            <option value="oficina">Oficina moderna</option>
+            <option value="oscuro">Estudio oscuro</option>
+            <option value="ventana">Luz de ventana</option>
+            <option value="hdr">HDRI cargado en Escena</option>
+          </select>
+        </label>
+        <label class="f">Calidad Pro
+          <select id="calidadPro">
+            <option value="32">Prueba · 32 muestras</option>
+            <option value="250" selected>Comercial · 250</option>
+            <option value="800">Profesional · 800</option>
+            <option value="2000">Ultra · 2000</option>
+            <option value="4000">Máxima · 4000</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" id="biselPro" checked> Suavizar cantos</label>
+        <p class="note" id="notaPro"></p>
+      </div>
       <div class="exp">
         <div class="opts" style="padding-left:0">
           <label class="f">Calidad
@@ -404,13 +432,28 @@
           </div>
           <div class="row">
             <label class="f">Tamaño
-              <select id="esize"><option value="1080">1080 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option></select>
+              <select id="esize"><option value="1080">1080 px</option><option value="2048" selected>2048 px</option><option value="3840">4K UHD · 3840 px</option><option value="4096">4096 px</option></select>
             </label>
             <label class="f">Formato
               <select id="eratio"><option value="1">Cuadrado 1:1</option><option value="1.3333333333333333">Horizontal 4:3</option><option value="1.7777777777777777">Horizontal 16:9</option><option value="0.8">Vertical 4:5</option></select>
             </label>
           </div>
           <p class="output-size" id="photoSize" role="status">2048 × 2048 px</p>
+          <label class="f">Logo en la foto
+            <select id="logoFoto"><option value="">Sin logo</option></select>
+          </label>
+          <div id="logoOpciones" hidden>
+            <div id="logoVista"><img id="logoImagen" alt="Vista previa del logo"></div>
+            <label class="f">Posición del logo
+              <select id="logoPos">
+                <option value="bd">Abajo a la derecha</option><option value="bi">Abajo a la izquierda</option>
+                <option value="ad">Arriba a la derecha</option><option value="ai">Arriba a la izquierda</option>
+              </select>
+            </label>
+            <label class="f">Tamaño del logo <output id="logoValor">15 %</output>
+              <input type="range" id="logoTam" min="5" max="35" value="15">
+            </label>
+          </div>
           <label class="chk"><input type="checkbox" id="eFit" checked> Ajustar con margen</label>
           <label class="chk"><input type="checkbox" id="ecrop"> Recorte libre (tamaño variable)</label>
           <label class="chk"><input type="checkbox" id="eCams"> También las vistas guardadas</label>
@@ -454,16 +497,15 @@
       <div class="exp">
         <label class="chk big"><input type="checkbox" id="oAR"> Realidad aumentada</label>
         <div class="opts" id="optAR" hidden>
+          <button type="button" class="btn red" id="arPublicar">Publicar y copiar enlace</button>
+          <p class="note">Sube el mueble a lince-ar.vercel.app y crea su enlace y código QR para enviar por WhatsApp o correo. Funciona en iPhone y Android. Cualquiera con el enlace puede verlo. Si publicas otra vez con el mismo nombre de producto, se actualiza el mismo enlace. Requiere iniciar-estudio.bat y Blender.</p>
+          <button type="button" class="btn pri" id="arMovil">Descargar ZIP ultraligero</button>
+          <p class="note">Objetivo G1 · GLB ≈ 280 KB y USDZ ≈ 170 KB. El peso depende del modelo. Reduce el detalle de curvas y texturas. Requiere Blender.</p>
           <button type="button" class="btn pri" id="arLigero">Descargar ZIP ligero</button>
           <p class="note">Solo realidad aumentada para web. Reduce el detalle y las texturas. Incluye Android, iPhone y foto. El 3D se activa al publicar.</p>
           <p role="status" id="pesoAR"></p>
-          <ol>
-            <li>Exporta el ZIP (modelo para Android, modelo para iPhone y la página).</li>
-            <li>Descomprímelo y arrastra la carpeta a app.netlify.com/drop.</li>
-            <li>Pega aquí el enlace que te da Netlify y descarga el QR.</li>
-          </ol>
           <label class="f">Enlace publicado
-            <input id="arUrl" type="url" placeholder="https://tu-mueble.netlify.app">
+            <input id="arUrl" type="url" placeholder="https://lince-ar.vercel.app/tu-mueble/">
           </label>
           <div class="row">
             <canvas id="qr" width="540" height="540"></canvas>
