@@ -1,5 +1,5 @@
 // La foto incrustada funciona incluso si el visor no puede cargar el GLB.
-export function paginaAR(nombre,medidas,ios,foto){
+export function paginaAR(nombre,medidas,ios,foto,ligero=false){
   const titulo=nombre.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   return `<!doctype html>
 <html lang="es"><head>
@@ -31,14 +31,16 @@ visor.addEventListener('load',()=>{
   estado.textContent=local?'Arrastra para girar. Para realidad aumentada abre la página publicada con HTTPS en tu teléfono.':'Arrastra para girar el modelo';
 });
 visor.addEventListener('error',aviso);
-setTimeout(aviso,30000);
+if(!(local&&${ligero}))setTimeout(aviso,30000);
 function modulo(url,fallo){
   const s=document.createElement('script');s.type='module';s.src=url;s.onerror=fallo;document.head.append(s);
 }
-modulo('https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js',()=>{
+if(!(local&&${ligero}))modulo('https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js',()=>{
   modulo('https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js',aviso);
 });
-if(local){
+if(local&&${ligero}){
+  estado.textContent='Vista previa · Publica la carpeta en HTTPS para activar el modelo 3D y la realidad aumentada.';
+}else if(local){
   const s=document.createElement('script');s.src='modelo-local.js';s.onerror=aviso;document.head.append(s);
 }else visor.setAttribute('src','./modelo.glb');
 </script></body></html>`;

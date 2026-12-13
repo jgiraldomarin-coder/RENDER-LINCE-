@@ -1,0 +1,7 @@
+blender-mcp-addon/
+Fotos/
+tests/
+.vscode/
+_prueba*.html
+__pycache__/
+*.bak

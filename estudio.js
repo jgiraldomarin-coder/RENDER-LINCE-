@@ -1051,11 +1051,38 @@ const exportGLB=async z0=>{if(!root)return;busy('Preparando modelo 3D con materi
   try{z0.folder('Modelo 3D').file(slug($('#pname').value)+'.glb',await makeGLB());
     z0.folder('Modelo 3D').file('LEEME.txt',`${$('#pname').value}\n\nModelo GLB con materiales y texturas incluidas, en metros.\nMedidas: ${Math.round(size.x*100)} x ${Math.round(size.z*100)} x ${Math.round(size.y*100)} cm (ancho x fondo x alto).\n\nSe abre en Twinmotion, SketchUp, Blender, PowerPoint (Insertar → Modelos 3D) y el Visor 3D de Windows.\n`)}
   finally{busy(null)}};
-const exportAR=async z0=>{
+async function aligerarAR(grupo){
+  const {mergeVertices}=await import('three/addons/utils/BufferGeometryUtils.js');
+  let simplificador;
+  try{
+    const {MeshoptSimplifier}=await import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js');
+    await MeshoptSimplifier.ready;
+    if(MeshoptSimplifier.supported)simplificador=MeshoptSimplifier;
+  }catch{console.warn('Se usará la compresión básica de geometría')}
+  grupo.traverse(o=>{
+    if(!o.isMesh||o.isSkinnedMesh||Object.keys(o.geometry.morphAttributes).length)return;
+    const copia=o.geometry.clone();
+    copia.deleteAttribute('uv0');
+    let geo=mergeVertices(copia,1e-6);
+    if(simplificador&&geo.index.count>3000&&!Array.isArray(o.material)&&geo.groups.length<=1&&geo.attributes.position.array instanceof Float32Array){
+      const pos=geo.attributes.position;
+      const indices=Uint32Array.from(geo.index.array);
+      const [reducidos]=simplificador.simplify(indices,pos.array,3,Math.floor(indices.length/12)*3,.002);
+      if(reducidos.length>=3&&reducidos.length<indices.length){
+        geo.setIndex(new THREE.BufferAttribute(reducidos,1));
+        geo.clearGroups();
+        geo=mergeVertices(geo.toNonIndexed(),1e-6);
+      }
+    }
+    o.geometry=geo;
+  });
+}
+const exportAR=async (z0,ligero=false)=>{
   if(!root)return;
   busy('Preparando modelo AR (GLB)…');highlight(false);
   try{const g=new THREE.Group();g.add(cleanClone());g.updateMatrixWorld(true);
-    const glb=await new GLTFExporter().parseAsync(g,{binary:true});
+    if(ligero){busy('Reduciendo el detalle del modelo…');await aligerarAR(g)}
+    const glb=await new GLTFExporter().parseAsync(g,{binary:true,maxTextureSize:ligero?768:Infinity});
     busy('Preparando modelo para iPhone (USDZ)…');
     let usdz=null;
     // USDZ no interpreta DoubleSide. La conversión solo afecta a la copia de iOS.
@@ -1069,14 +1096,15 @@ const exportAR=async z0=>{
       o.material=Array.isArray(o.material)?o.material.map(frontal):frontal(o.material);
     });
     try{const ex=new USDZExporter();
-      usdz=ex.parseAsync?await ex.parseAsync(g):await new Promise((res,rej)=>{const r=ex.parse(g,res,rej);if(r&&r.then)r.then(res,rej);else if(r)res(r)})}
+      usdz=ex.parseAsync?await ex.parseAsync(g,{maxTextureSize:ligero?768:1024}):await new Promise((res,rej)=>{const r=ex.parse(g,res,rej);if(r&&r.then)r.then(res,rej);else if(r)res(r)})}
     catch(e){console.warn(e)}finally{soloIOS.forEach(m=>m.dispose())}
-    const name=$('#pname').value||'Mueble',zip=z0.folder('Realidad aumentada');
+    const name=$('#pname').value||'Mueble',zip=ligero?z0:z0.folder('Realidad aumentada');
     zip.file('modelo.glb',glb);if(usdz)zip.file('modelo.usdz',usdz);
-    const vista=shot(1200,1200);
-    const foto=onBg(recortar(vista,cropRect(vista),48,false)).toDataURL('image/jpeg',.92);
+    const lado=ligero?720:1200,vista=shot(lado,lado);
+    const foto=onBg(recortar(vista,cropRect(vista),lado*.04,false)).toDataURL('image/jpeg',ligero ? .74 : .92);
     const medidas=[size.x,size.z,size.y].map(v=>Math.round(v*100)).join(' × ')+' cm';
-    zip.file('index.html',paginaAR(name,medidas,!!usdz,foto));
+    zip.file('index.html',paginaAR(name,medidas,!!usdz,foto,ligero));
+    if(!ligero){
     zip.file('vista-previa.jpg',foto.split(',')[1],{base64:true});
     const datos=await new Promise((resolve,reject)=>{
       const lector=new FileReader();
@@ -1085,13 +1113,28 @@ const exportAR=async z0=>{
       lector.readAsDataURL(new Blob([glb]));
     });
     zip.file('modelo-local.js',modeloLocal(datos));
+    }
     zip.file('LEEME.txt',name+' · '+medidas+'\n\nExtrae toda la carpeta antes de abrir index.html. La foto funciona sin conexión. El visor 3D necesita internet. Para realidad aumentada publica la carpeta completa en un sitio HTTPS y abre el enlace en el teléfono. Puedes omitir modelo-local.js al publicar.');
+    if(ligero)zip.file('LEEME.txt',name+' · '+medidas+'\nExtrae el ZIP y publica todos los archivos juntos mediante HTTPS. Al abrir el HTML localmente se muestra la foto.');
     busy(null);highlight();
+    if(ligero)return !!usdz;
     if(!usdz)toast('El GLB quedó listo; el USDZ para iPhone no se pudo generar con este modelo')}
   catch(e){busy(null);highlight();throw new Error('No se pudo exportar AR. '+(e?.message||''))}};
 
 [['oGiro','optGiro'],['oGlb','optGlb'],['oAR','optAR']].forEach(([c,o])=>$('#'+c).onchange=e=>$('#'+o).hidden=!e.target.checked);
 if(!pt){['#equal','#gQual'].forEach(s=>{$(s).value='0';[...$(s).options].forEach(o=>o.disabled=o.value!=='0')});$('#tReal').disabled=true;$('#tReal').title='Este equipo no soporta trazado de rayos en el navegador'}
+$('#arLigero').onclick=()=>exclusivo(async()=>{
+  if(!root||!window.JSZip)throw new Error('Carga un modelo y comprueba la conexión.');
+  const zip=new JSZip(),estado=$('#pesoAR');
+  estado.textContent='';
+  busy('Preparando texturas…');
+  await esperarTexturas();
+  const ios=await exportAR(zip,true);
+  busy('Comprimiendo ZIP ligero…');
+  const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+  estado.textContent='ZIP ligero · '+(blob.size/1e6).toFixed(2)+' MB'+(ios?' · Android e iPhone':' · Solo Android, falló el USDZ');
+  await save(slug($('#pname').value||'mueble')+'-ar-ligero.zip',blob);
+});
 $('#eRun').onclick=()=>exclusivo(async()=>{const jobs=[];
   if($('#oGiro').checked)jobs.push(exportGiro);if($('#oGlb').checked)jobs.push(exportGLB);if($('#oAR').checked)jobs.push(exportAR);
   if(!jobs.length)return toast('Marca al menos una exportación');

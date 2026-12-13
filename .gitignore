@@ -6,3 +6,5 @@ Fotos/
 _prueba*.html
 __pycache__/
 *.bak
+
+.vercel
