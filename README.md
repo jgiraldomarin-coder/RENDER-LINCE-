@@ -93,3 +93,7 @@ Las pruebas del servidor usan directorios temporales y simulan AutoCAD y Blender
 En **Escena → Diagnóstico de la vista 3D** puedes comparar geometrías y texturas después de varios cambios de modelo. Activa **Girar** en vista rápida para medir el promedio de los últimos 60 intervalos de dibujo consecutivos. Los contadores pertenecen a Three.js. El navegador y la pantalla influyen en los tiempos. Para conocer el consumo total de la tarjeta se requiere una medición independiente.
 
 Consulta la [reevaluación de diseño, desarrollo y pruebas](VALIDACION.md) para conocer los resultados y las limitaciones de esta versión.
+
+## Publicación en línea
+
+El estudio está publicado en https://render-lince.vercel.app. Vercel está conectado a este repositorio de GitHub. Cada vez que se suben cambios a la rama `main`, la página se actualiza sola en uno o dos minutos. En la versión en línea no se pueden abrir DWG ni guardar fotos en la carpeta `Fotos`, porque eso necesita `iniciar-estudio.bat`.
