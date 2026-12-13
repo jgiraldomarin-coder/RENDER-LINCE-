@@ -9,14 +9,35 @@ Programa de render para muebles de Espacios Lince: materiales, render realista c
 
 Necesita Blender instalado (se usa su Python para el servidor local) y conexión a internet (three.js y el trazado de rayos se cargan desde cdn.jsdelivr.net y cdnjs.cloudflare.com). Usa Chrome o Edge actualizados; el modo Realista usa la tarjeta de video (WebGL 2).
 
-También funciona con Live Server de VS Code (`http://127.0.0.1:5500`), pero para abrir DWG y guardar fotos en la carpeta `Fotos` tiene que estar corriendo `iniciar-estudio.bat`.
+También funciona con Live Server de VS Code (`http://127.0.0.1:5500`). Para abrir DWG y guardar fotos en la carpeta `Fotos` tiene que estar corriendo `iniciar-estudio.bat`. Si el servidor local no está disponible, el estudio envía las fotos a las descargas del navegador. Revisa el destino que muestra **Exportar** antes de guardar. Cuando solicites varios archivos, el navegador puede pedir permiso para descargarlos.
+
+## Trabajar con proyectos
+
+1. Abre **Cargar modelo 3D** o elige un ejemplo en **Modelo → Ejemplos y formatos admitidos**. El formato recomendado es un GLB con las texturas incluidas. Para un DWG, el estudio conserva el GLB convertido.
+2. Selecciona una capa o una pieza. Puedes arrastrar una muestra sobre el modelo. Para cambiar brillo y veta, elige **Solo selección** o **Todas las piezas del material**. El alcance se limita al proyecto. El historial admite 40 pasos de edición de piezas, incluidos los ajustes de superficie.
+3. En un conjunto de muebles, revisa el conteo del grupo de silla antes de aplicar un material. Si la detección por nombre queda incompleta, selecciona sus piezas y pulsa **Definir silla con selección**. Marca el tapizado por separado. El comando **Seleccionar estructura** excluye las piezas ajenas al grupo.
+4. Usa **Guardar proyecto** para descargar una copia editable `.lince`. **Abrir proyecto** recupera el modelo, materiales, vistas guardadas, cámara, iluminación, escala y asignaciones. Los ejemplos se reconstruyen a partir de su identificador. Los medios externos de un glTF o FBX que no estén integrados en el archivo pueden no estar disponibles al cambiar de equipo.
+5. **Preparar render** abre la salida de fotos. **Ajustar con margen** centra el mueble dentro del tamaño seleccionado. Solo **Recorte libre** cambia las dimensiones en función de la silueta. Con piso brillante se conserva el lienzo completo. Las capas usan la misma transformación.
+
+El estudio mantiene un único borrador en IndexedDB. Espera a que diga **Borrador guardado** antes de cerrar. Se recupera al volver con el mismo navegador, perfil, dirección y puerto. Navegación privada, limpiar los datos del navegador o cambiar de puerto puede dejarte sin ese borrador. Guarda una copia `.lince` para cada versión que quieras conservar. Si otra pestaña ya guardó una revisión más reciente, el autoguardado se pausa en la pestaña desactualizada. Descarga tu copia con **Ctrl + S** antes de recargar.
+
+| Atajo | Acción |
+| --- | --- |
+| Ctrl + S | Descargar proyecto |
+| Ctrl + O | Abrir proyecto |
+| Ctrl + Z | Deshacer edición |
+| Ctrl + Y o Ctrl + Mayús + Z | Rehacer edición |
+| Flechas | Recorrer muestras o pestañas con foco |
+| Escape | Cancelar arrastre, cerrar el diálogo o salir de la vista ampliada |
+
+En pantallas estrechas usa las pestañas para alternar entre materiales y propiedades. En escritorio puedes ocultar uno o ambos paneles con los botones laterales del visor.
 
 ## Qué hace
 
 - **Cargar modelo 3D:** GLB, OBJ, FBX, escenas de KeyShot (.ksp/.bip) y **DWG de AutoCAD**. Los DWG se convierten en este computador con AutoCAD 2026 y Blender (ver `convertidor/`).
 - **Biblioteca:** melaminas PRIMADERA y DURATEX con foto real, metales, vidrios, plásticos y telas. Arrastra una muestra sobre una capa del mueble para ver cómo queda y suéltala para aplicarla.
 - **Escena:** fondos rápidos (blanco, gris perla, gris elegante, oxford, grafito, negro) o cualquier color, iluminación HDRI, cámara.
-- **Guardar foto:** genera la foto (rápida o fotorrealista) y la guarda directo en la carpeta `Fotos`.
+- **Guardar foto** genera la foto rápida o fotorrealista y la guarda en el destino indicado.
 - **Más exportaciones:** giro 360, modelo GLB con materiales y realidad aumentada (ZIP).
 
 ## Agregar colores de melamina
@@ -31,8 +52,27 @@ Arrastra uno o varios `.dwg` sobre `convertir-dwg.bat`. Sale `<nombre> - convert
 
 ## Archivos
 
-- `index.html`: todo el programa (HTML, estilos y código en un solo archivo).
+- `index.html`, `styles.css` y `ui.js` definen los paneles, la presentación y la navegación.
+- `estudio.js` coordina la escena, el renderizado y las herramientas de edición.
+- `edicion.js`, `proyectos.js` e `importacion.js` gestionan la selección, el historial, los borradores, los archivos .lince y los formatos de entrada.
+- `exportacion.js`, `imagen.js` y `recursos.js` gestionan dimensiones, recorte, composición y recursos gráficos.
+- `ejemplos.js`, `muestras.js` e `iluminacion.js` generan el contenido de partida.
 - `iniciar-estudio.bat` y `convertidor/servidor.py`: servidor local (estudio, conversión de DWG, guardar fotos).
 - `convertir-dwg.bat` y `convertidor/`: conversión DWG → GLB (AutoCAD + Blender).
 - `texturas/`: catálogo de melaminas (`catalogo.json`) y sus fotos.
 - `ALDANA CON SILLA.dwg` y `aldana con silla - estudio.glb`: ejemplo real.
+
+## Verificación de cambios
+
+Ejecuta los dos comandos desde la raíz con Node.js 24 y Python 3. Las pruebas no requieren instalar paquetes. Si usas el Python incluido en Blender, reemplaza `python` por su ruta.
+
+```powershell
+node --test tests/estudio.test.mjs
+python -B -m unittest discover -s tests -v
+```
+
+Las pruebas del servidor usan directorios temporales y simulan AutoCAD y Blender. Para comprobar la integración real, abre el DWG incluido desde **Cargar modelo 3D** y revisa las medidas y las capas. El GLB de ejemplo y el DWG tienen distinto número de piezas. Verifica que **Seleccionar estructura** marque ocho piezas en ambos y que **Seleccionar tapizado** marque dos.
+
+En **Escena → Diagnóstico de la vista 3D** puedes comparar geometrías y texturas después de varios cambios de modelo. Activa **Girar** en vista rápida para medir el promedio de los últimos 60 intervalos de dibujo consecutivos. Los contadores pertenecen a Three.js. El navegador y la pantalla influyen en los tiempos. Para conocer el consumo total de la tarjeta se requiere una medición independiente.
+
+Consulta la [reevaluación de diseño, desarrollo y pruebas](VALIDACION.md) para conocer los resultados y las limitaciones de esta versión.
