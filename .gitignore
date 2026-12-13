@@ -1,0 +1,8 @@
+# complemento de Blender de otro autor (se instala aparte)
+blender-mcp-addon/
+# fotos generadas por el estudio
+Fotos/
+# archivos de prueba temporales
+_prueba*.html
+__pycache__/
+*.bak

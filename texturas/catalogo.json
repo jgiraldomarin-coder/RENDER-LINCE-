@@ -1,0 +1,274 @@
+[
+    {
+        "nombre":  "Andino",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_Andino.jpg",
+        "ancho":  60,
+        "alto":  110,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Boscus Escandinavo",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_Boscus Escandinavo.jpg",
+        "ancho":  60,
+        "alto":  87,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Brooklyn Oak",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_Brooklyn Oak.jpg",
+        "ancho":  60,
+        "alto":  87,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Checua",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/checua_01 (1).jpeg",
+        "ancho":  60,
+        "alto":  87,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Cocuy",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_COCUY.jpg",
+        "ancho":  60,
+        "alto":  78,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Flor Morado",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_FlorMorado.jpg",
+        "ancho":  60,
+        "alto":  86,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Glaze",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/GLAZE.jpg",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Gracia",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/GRACIA.jpg",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Humo",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/HUMO.jpg",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Iguaque",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/IGUAQUE.jpg",
+        "ancho":  60,
+        "alto":  87,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Ika",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/IKA.jpg",
+        "ancho":  60,
+        "alto":  131,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Kanua",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_KANUA.jpg",
+        "ancho":  60,
+        "alto":  131,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Maku",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/Maku_textura.jpg",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Mali",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/MALI.jpg",
+        "ancho":  60,
+        "alto":  87,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Roble Cenizo",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_Roble Cenizo.jpg",
+        "ancho":  60,
+        "alto":  87,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Rovere Arena",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_Rovere Arena.jpg",
+        "ancho":  60,
+        "alto":  87,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Rustic Sand P",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/Rustic-SandP.jpg",
+        "ancho":  60,
+        "alto":  124,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Shikuani",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/SHIKUANI.jpg",
+        "ancho":  60,
+        "alto":  99,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Suesca",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/Suesca.jpg",
+        "ancho":  60,
+        "alto":  80,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Tambo",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/TAMBO.jpg",
+        "ancho":  60,
+        "alto":  99,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Taroa",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_TAROA.jpg",
+        "ancho":  60,
+        "alto":  122,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Tausa",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_TAUSA.jpg",
+        "ancho":  60,
+        "alto":  78,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Teka Artico",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/Teka_Artico.JPG",
+        "ancho":  60,
+        "alto":  80,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Tenza",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/PRIMACOR_Tenza.jpg",
+        "ancho":  60,
+        "alto":  99,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Tihua",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/TIHUA_01.jpg",
+        "ancho":  60,
+        "alto":  125,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Tumaco",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/TUMACO.png",
+        "ancho":  60,
+        "alto":  130,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Volcanico",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/VOLCANICO.jpg",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Yala",
+        "marca":  "PRIMADERA",
+        "archivo":  "texturas/melaminas/PRIMADERA/YALA.jpg",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Bosco",
+        "marca":  "DURATEX",
+        "archivo":  "texturas/melaminas/DURATEX/BOSCO(2).png",
+        "ancho":  60,
+        "alto":  80,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Oasis",
+        "marca":  "DURATEX",
+        "archivo":  "texturas/melaminas/DURATEX/OASIS.png",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Riviera",
+        "marca":  "DURATEX",
+        "archivo":  "texturas/melaminas/DURATEX/RIVIERA.png",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Sagano",
+        "marca":  "DURATEX",
+        "archivo":  "texturas/melaminas/DURATEX/Sagano.jpg",
+        "ancho":  60,
+        "alto":  83,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Soder",
+        "marca":  "DURATEX",
+        "archivo":  "texturas/melaminas/DURATEX/SODER.jpg",
+        "ancho":  60,
+        "alto":  83,
+        "acabado":  "semi"
+    },
+    {
+        "nombre":  "Tabaco Chic",
+        "marca":  "DURATEX",
+        "archivo":  "texturas/melaminas/DURATEX/TABACO-CHIC.jpg",
+        "ancho":  60,
+        "alto":  60,
+        "acabado":  "semi"
+    }
+]
